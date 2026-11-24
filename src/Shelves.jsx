@@ -15,7 +15,7 @@ function spineStyle(b) {
 }
 
 // Home: the bookcase you see when Nook opens. Shelves of books; drag a book to move it, click to open it.
-export default function Shelves({ db, onOpen, onNewBook, onMove, onAddShelf, onRenameShelf, onDeleteShelf, actions }) {
+export default function Shelves({ db, onOpen, onNewBook, onMove, onAddShelf, onRenameShelf, onDeleteShelf, actions, hint }) {
   const hour = new Date().getHours(), n = db.books.length, s = db.shelves.length
   const drop = (e, shelf, before) => {
     const id = e.dataTransfer.getData(BOOK_MIME)
@@ -29,7 +29,7 @@ export default function Shelves({ db, onOpen, onNewBook, onMove, onAddShelf, onR
       <header className="home-head">
         <div className="home-actions">{actions}</div>
         <h1>{hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}</h1>
-        <p>{n} book{n === 1 ? '' : 's'} on {s} shel{s === 1 ? 'f' : 'ves'} · pick one to open it, drag one to move it</p>
+        <p>{hint || <>{n} book{n === 1 ? '' : 's'} on {s} shel{s === 1 ? 'f' : 'ves'} · pick one to open it, drag one to move it</>}</p>
       </header>
       {db.shelves.map(shelf => {
         const books = db.books.filter(b => b.shelf === shelf.id)

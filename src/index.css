@@ -39,8 +39,8 @@ body {
 button { font: inherit; color: inherit }
 ::selection { background: color-mix(in srgb, var(--sun) 70%, transparent); color: var(--on) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-main::-webkit-scrollbar, aside::-webkit-scrollbar, .doc::-webkit-scrollbar { width: 10px; height: 10px }
-main::-webkit-scrollbar-thumb, aside::-webkit-scrollbar-thumb, .doc::-webkit-scrollbar-thumb { background: var(--edge-strong); border: 3px solid transparent; background-clip: padding-box; border-radius: 10px }
+main::-webkit-scrollbar, aside ::-webkit-scrollbar, aside::-webkit-scrollbar, .doc::-webkit-scrollbar { width: 10px; height: 10px }
+main::-webkit-scrollbar-thumb, aside ::-webkit-scrollbar-thumb, aside::-webkit-scrollbar-thumb, .doc::-webkit-scrollbar-thumb { background: var(--edge-strong); border: 3px solid transparent; background-clip: padding-box; border-radius: 10px }
 
 /* soft button: hairline edge, lifts a little on hover */
 .chunky { border: 1px solid var(--edge); border-radius: 10px; background: var(--paper); box-shadow: var(--sh-1); cursor: pointer; font-weight: 700; transition: translate .15s, box-shadow .15s }
@@ -54,7 +54,7 @@ aside.hidden { margin-left: -252px }
 .side-head img { width: 28px; height: 28px; transition: rotate .3s var(--pop) }
 .side-head:hover img { rotate: -10deg }
 .theme-btn { margin-left: auto; width: 32px; height: 32px; padding: 0; font-size: 15px; line-height: 1; border-radius: 50% }
-.pages { flex: 1; min-height: 80px }
+.pages { flex: 1; min-height: 80px; overflow: auto } /* a long list scrolls here instead of running under Export / Import */
 .shelf-label { padding: 0 10px 6px; font: 700 11px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted) }
 .book-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin: 2px 0; border: 1px solid transparent; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 14.5px }
 .book-row:hover { background: var(--hover) }
@@ -71,7 +71,8 @@ aside.hidden { margin-left: -252px }
 .del:hover { color: var(--accent) }
 .btn { display: block; width: 100%; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 13.5px; font-weight: 600; text-align: left }
 .btn:hover { background: var(--hover); color: var(--text) }
-.new-page { margin-top: 6px; border: 1px dashed var(--edge-strong) }
+.new-page { margin-bottom: 6px; border: 1px dashed var(--edge-strong) }
+.beside-btn { margin: -6px 0 10px }
 .toggle-side { position: fixed; top: 12px; left: 12px; width: 36px; height: 36px; padding: 0; text-align: center; font-size: 16px; color: var(--text); z-index: 45 }
 .side-actions { display: flex; gap: 8px; margin-top: 12px }
 .side-actions .chunky { flex: 1; padding: 7px 0; font-size: 13px }
@@ -100,6 +101,13 @@ aside:not(.hidden) ~ .dock { left: calc(50% + 126px); max-width: calc(100vw - 27
 /* Paper has a fixed size, like a real notebook: what fits on a page never depends on the window.
    The whole book is scaled to fit instead (App sets the spread's `scale` and the sizer's on-screen size). */
 main { flex: 1; display: grid; place-items: center; overflow: auto; padding: 72px 64px 112px }
+main.two { grid-auto-flow: column; justify-content: center; column-gap: 110px; padding-inline: 48px } /* two books side by side; keep in step with DESK_GAP in App.jsx */
+/* ...each open at one page: the left-hand side folded away behind it, the coil down its left edge */
+main.two .spread > .slot.left { display: none }
+main.two .spread:not(.closed) .coil { left: -33px }
+main.two .spread.closed .coil { left: -15px }
+main.two .board { left: -38px }
+main.two .spread:not(.closed) .tab-rail { right: calc(100% + 40px) }
 .sizer { position: relative; flex: none }
 .spread {
   --w: 525px; --h: 700px; --gap: 14px; /* keep in step with PAGE_W / PAGE_H / GAP in App.jsx */
@@ -146,6 +154,9 @@ main { flex: 1; display: grid; place-items: center; overflow: auto; padding: 72p
 .title { flex: none; align-self: flex-start; font: 700 32px/1.15 var(--display); letter-spacing: -.03em; outline: none; margin: 14px 0 12px; width: fit-content; max-width: 100%; min-width: 4ch; padding: 0 4px;
   background: linear-gradient(transparent 62%, var(--highlight) 62% 92%, transparent 92%) }
 .title:empty::before { content: "Untitled"; color: var(--muted) }
+/* the back of the last sheet, not written on yet: click to start a page there */
+.page.blank .doc { width: 100%; align-items: center; justify-content: center; cursor: pointer; color: var(--muted); font: 600 26px var(--hand); transition: color .15s }
+.page.blank .doc:hover { color: var(--text) }
 .filler { min-height: 120px; cursor: text; border-top: 2px solid transparent }
 .filler.drop-end { border-top-color: var(--accent) }
 
@@ -327,9 +338,16 @@ main.at-home { place-items: start center; padding-top: 84px }
 /* page turning + where-am-I */
 .turn { position: fixed; top: calc(50% - 22px); z-index: 42; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--text); font: 600 26px/1 var(--display) }
 .turn.prev { left: 14px }
-aside:not(.hidden) ~ .turn.prev { left: 268px }
+aside:not(.hidden) ~ main:not(.two) .turn.prev { left: 268px }
 .turn.next { right: 22px }
-.folio { position: fixed; top: 16px; right: 22px; z-index: 42; max-width: 28vw; padding: 4px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--paper); border: 1px solid var(--edge); border-radius: 999px; box-shadow: var(--sh-1) }
+.folio { position: fixed; top: 16px; right: 22px; z-index: 42; display: flex; align-items: center; gap: 2px; max-width: 28vw; padding: 4px 12px; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--paper); border: 1px solid var(--edge); border-radius: 999px; box-shadow: var(--sh-1) }
+.folio span { overflow: hidden; text-overflow: ellipsis }
+.folio .del { opacity: .7; margin-right: -6px }
+/* two books: each gets its own folio above it and turn buttons at its bottom corners */
+main.two .folio { position: absolute; top: auto; right: auto; left: 0; bottom: calc(100% + 22px); max-width: 100% }
+main.two .folio.on { color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, transparent) }
+main.two .turn { position: absolute; top: auto; bottom: -20px; width: 40px; height: 40px; font-size: 22px }
+main.two .turn.prev { left: -58px } main.two .turn.next { right: -20px }
 
 /* ---------- photos, stickers, albums ---------- */
 /* album / scrapbook paper: warm and plain, made for sticking things on */
@@ -446,7 +464,7 @@ aside:not(.hidden) ~ .turn.prev { left: 268px }
   main { padding: 64px 12px 96px }
   /* one page at a time: just the right-hand slot, full width; design panel goes under the closed cover */
   .spread { flex-direction: column }
-  .slot.left, .board, .coil, .tab-rail { display: none }
+  .spread > .slot.left, .board, .coil, .tab-rail { display: none }
   .spread.closed { height: auto }
   .spread.closed .slot.left { display: block; order: 2; height: auto; padding: 24px 0 }
   .doc { padding: 24px 14px 14px 44px }
@@ -455,8 +473,9 @@ aside:not(.hidden) ~ .turn.prev { left: 268px }
   .cols { flex-direction: column; gap: 0 }
   .dock { left: 12px; right: 12px; translate: none; overflow-x: auto }
   .chip { min-width: 52px }
-  .turn, aside:not(.hidden) ~ .turn.prev { top: auto; bottom: 92px; width: 40px; height: 40px; font-size: 22px }
-  aside:not(.hidden) ~ .turn.prev, .turn.prev { left: 10px } .turn.next { right: 10px }
+  .turn, aside:not(.hidden) ~ main:not(.two) .turn.prev { top: auto; bottom: 92px; width: 40px; height: 40px; font-size: 22px }
+  aside:not(.hidden) ~ main:not(.two) .turn.prev, .turn.prev { left: 10px } .turn.next { right: 10px }
+  .beside-btn { display: none }
   .folio { display: none }
   .cover { padding: 28px 40px 28px 52px; gap: 18px }
   .cover-sticker { width: 88px; height: 88px; font-size: 44px }

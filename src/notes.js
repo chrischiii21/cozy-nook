@@ -142,8 +142,16 @@ export function normalize(d) {
   const shelves = d.shelves?.length ? d.shelves : [{ id: uid(), name: 'My shelf' }], ids = new Set(shelves.map(s => s.id))
   const books = d.books.map(x => ids.has(x.shelf) ? x : { ...x, shelf: shelves[0].id })
   const b = books.find(x => x.id === d.current) ?? books[0]
-  return { ...d, shelves, books, current: b.id, page: b.pages.some(p => p.id === d.page) ? d.page : null }
+  const o = d.beside && d.beside.current !== b.id && books.find(x => x.id === d.beside.current) // a second book open beside it
+  return {
+    ...d, shelves, books, current: b.id, page: b.pages.some(p => p.id === d.page) ? d.page : null,
+    beside: o ? { current: o.id, page: o.pages.some(p => p.id === d.beside.page) ? d.beside.page : null } : undefined,
+  }
 }
+
+// Where a book open at page i is: spread s (-1 = closed, on its cover) and the pages on its left and right.
+// Two-sided sheets: inside cover | 1, then 2 | 3, 4 | 5… (L = -1 is the inside cover). A phone shows one page at a time.
+export const spreadAt = (i, one) => { const s = i < 0 ? -1 : one ? i : Math.ceil(i / 2), R = one ? s : 2 * s; return { s, L: R - 1, R } }
 
 export function load() {
   try {

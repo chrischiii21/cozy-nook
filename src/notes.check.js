@@ -1,6 +1,6 @@
 // Run: node src/notes.check.js
 import assert from 'node:assert/strict'
-import { placeBlock, blk, normalize, isBackup, albumPage, applyLayout, LAYOUTS } from './notes.js'
+import { placeBlock, blk, normalize, isBackup, albumPage, applyLayout, LAYOUTS, spreadAt } from './notes.js'
 
 const [a, b, c] = ['a', 'b', 'c'].map(id => ({ ...blk(), id }))
 const ids = bs => bs.map(x => x.id).join('')
@@ -47,6 +47,22 @@ db = normalize({ ...db, current: 'gone', page: 'gone' })
 assert.equal(db.current, db.books[0].id)
 assert.equal(db.page, null)
 assert.ok(!isBackup({ books: [] }) && !isBackup({ pages: [] }))
+// a book open beside the first: kept with a stale page closed to its cover; dropped if it's gone or is the first book
+const two = { ...db, books: [...db.books, { ...db.books[0], id: 'y' }] }
+assert.deepEqual(normalize({ ...two, beside: { current: 'y', page: 'gone' } }).beside, { current: 'y', page: null })
+assert.deepEqual(normalize({ ...two, beside: { current: 'y', page: 'b' } }).beside, { current: 'y', page: 'b' })
+assert.equal(normalize({ ...two, beside: { current: 'gone', page: null } }).beside, undefined)
+assert.equal(normalize({ ...two, beside: { current: two.current, page: null } }).beside, undefined)
+
+// two-sided sheets: inside cover | p1, then p2 | p3, p4 | p5…; either side of a spread opens that spread
+const at = (i, one) => Object.values(spreadAt(i, one)).join()
+assert.equal(at(-1), '-1,-3,-2') // closed, on the cover
+assert.equal(at(0), '0,-1,0')
+assert.equal(at(1), '1,1,2')
+assert.equal(at(2), '1,1,2')
+assert.equal(at(21), '11,21,22') // pp. 22–23
+assert.equal(at(22), '11,21,22')
+assert.equal(at(3, true), '3,2,3') // a phone: one page at a time
 
 // album layouts: a new page is all empty frames; switching keeps photos (and captions) in order,
 // leaves strips/stickers alone, and never loses a photo when the new layout has fewer frames
